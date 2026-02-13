@@ -1,270 +1,98 @@
-# 💳 IoT RFID Card Payment System
+# 💳 Roger RFID Card Top-Up System
 
-> **Team Blink_01** - A modern RFID-based card management system with real-time web dashboard
-
-[![Live Demo](https://img.shields.io/badge/Live-Demo-blue?style=for-the-badge)](http://157.173.101.159:9206/)
-[![MQTT](https://img.shields.io/badge/Protocol-MQTT-orange?style=for-the-badge)](https://mqtt.org/)
-[![WebSocket](https://img.shields.io/badge/Real--time-WebSocket-green?style=for-the-badge)](https://socket.io/)
+> **Roger RFID** - A modern RFID-based card management system with real-time web dashboard.
 
 ---
 
 ## 🌟 Overview
 
-An efficient IoT solution that bridges RFID hardware with a modern web dashboard using MQTT and WebSockets. The system enables real-time card detection, balance management, and top-up operations through an intuitive interface.
+An IoT solution that bridges RFID hardware (ESP8266 + RC522) with a modern web dashboard. The system enables real-time card detection, balance management, and top-up operations through a Socket.IO powered interface.
 
 ### ✨ Key Features
-
-- 🔄 **Real-time Updates** - Instant card detection and balance updates via WebSocket
-- 💰 **Balance Management** - Add funds and track card balances seamlessly
-- 📊 **Live Dashboard** - Modern, responsive UI with activity logging
-- 🔌 **MQTT Integration** - Reliable communication between hardware and backend
-- 📱 **Mobile Friendly** - Fully responsive design for all devices
+- 🔄 **Real-time Updates** - Instant card detection and balance updates via WebSockets.
+- 💰 **Balance Management** - Add funds and track card balances (using `localStorage`).
+- 📊 **Live Dashboard** - Responsive UI with activity logging.
+- 🔧 **Hardware Integrated** - Directly communicates with ESP8266 via MQTT.
 
 ---
 
-## 🚀 Live Demo
-
-Access the dashboard at: **[http://157.173.101.159:9206/](http://157.173.101.159:9206/)**
+## 🚀 Live Dashboard
+Access your remote dashboard at: **http://157.173.101.159:9203**
 
 ---
 
 ## 🏗️ System Architecture
-
 ```
 ┌─────────────┐         MQTT          ┌─────────────┐      WebSocket     ┌─────────────┐
 │  ESP8266 +  │ ◄──────────────────► │   Node.js   │ ◄─────────────────► │     Web     │
 │   RC522     │    (broker.benax.rw)  │   Backend   │   (Socket.IO)      │  Dashboard  │
 └─────────────┘                       └─────────────┘                    └─────────────┘
-     RFID                                  Port 9201                        Port 9206
+     RFID                               Port 9203 (VPS)                     Dashboard
 ```
 
 ---
 
-## 📡 MQTT Topics
-
-All topics use the prefix: `rfid/blink_01/`
-
-| Topic | Direction | Description |
-|-------|-----------|-------------|
-| `card/status` | ESP → Backend | Card UID and balance when detected |
-| `card/topup` | Backend → ESP | Top-up commands with amount |
-| `card/balance` | ESP → Backend | Confirmation of balance update |
-| `device/status` | ESP → Backend | Device online/offline (Last Will) |
-| `device/health` | ESP → Backend | Periodic health metrics (IP, RSSI, Memory) |
-
-### Example Payloads
-
-**Card Status:**
-```json
-{
-  "uid": "A1B2C3D4",
-  "balance": 25.50
-}
-```
-
-**Top-up Command:**
-```json
-{
-  "uid": "A1B2C3D4",
-  "amount": 10.00
-}
-```
+## 🔌 Hardware Configuration (ESP8266 to RC522)
+| RC522 Pin | ESP8266 Pin | Function |
+|-----------|-------------|----------|
+| 3.3V      | 3V3         | Power    |
+| RST       | D3          | Reset    |
+| GND       | GND         | Ground   |
+| MISO      | D6          | SPI MISO |
+| MOSI      | D7          | SPI MOSI |
+| SCK       | D5          | SPI Clock|
+| SDA (SS)  | D4          | Chip Select|
 
 ---
 
-## 🔌 HTTP API Endpoints
+## 📦 Local Setup & Components
 
-### Get Card Balance
-```http
-GET /balance/:uid
-```
-**Response:**
-```json
-{
-  "uid": "A1B2C3D4",
-  "balance": 25.50
-}
-```
-
-### Top-up Card
-```http
-POST /topup
-Content-Type: application/json
-
-{
-  "uid": "A1B2C3D4",
-  "amount": 10.00,
-  "currentBalance": 25.50
-}
-```
-**Response:**
-```json
-{
-  "success": true,
-  "message": "Top-up command sent"
-}
-```
-
----
-
-## 🔧 Hardware Setup
-
-### Components Required
-
-- **ESP8266** (NodeMCU)
-- **RC522 RFID Reader**
-- **RFID Cards/Tags**
-- Jumper wires
-- USB cable for programming
-
-### Wiring Diagram
-
-| RC522 Pin | ESP8266 Pin | GPIO | Function |
-|-----------|-------------|------|----------|
-| 3.3V | 3V3 | - | Power Supply |
-| RST | D3 | GPIO0 | Reset |
-| GND | GND | - | Ground |
-| MISO | D6 | GPIO12 | SPI MISO |
-| MOSI | D7 | GPIO13 | SPI MOSI |
-| SCK | D5 | GPIO14 | SPI Clock |
-| SDA (SS) | D4 | GPIO2 | SPI Chip Select |
-
-> ⚠️ **Important:** RC522 operates at 3.3V. Do not connect to 5V!
-
----
-
-## 📦 Installation & Setup
-
-### 1. Backend Setup
-
+### 1. Backend & Frontend (Node.js)
 ```bash
 cd backend
 npm install
 node server.js
 ```
+*The local dashboard is then available at `http://localhost:9201`.*
 
-The backend will start on port **9201**.
+### 2. Firmware (C++/Arduino)
+- Located in `firmware/iot_rfid_project/`
+- Set WiFi to `EdNet` and upload to your ESP8266.
 
-### 2. Frontend Setup
-
-Simply open `frontend/index.html` in a browser, or serve it using:
-
+### 3. ESP8266 Simulator (Testing)
+If you don't have hardware connected, use the simulator:
 ```bash
-cd frontend
-# Using Python
-python -m http.server 9206
-
-# Or using Node.js
-npx http-server -p 9206
-```
-
-### 3. Firmware Upload
-
-1. Open `firmware/iot_rfid_project/iot_rfid_project.ino` in Arduino IDE
-2. Install required libraries:
-   - `MFRC522`
-   - `ESP8266WiFi`
-   - `PubSubClient`
-3. Update WiFi credentials in the code
-4. Select board: **NodeMCU 1.0 (ESP-12E Module)**
-5. Upload to ESP8266
-
----
-
-## 🛠️ Configuration
-
-### WiFi Settings (Firmware)
-```cpp
-const char* ssid = "YOUR_WIFI_SSID";
-const char* password = "YOUR_WIFI_PASSWORD";
-```
-
-### MQTT Broker (Firmware)
-```cpp
-const char* mqtt_server = "broker.benax.rw";
-const uint16_t MQTT_PORT = 1883;
-const char* team_id = "blink_01";
-```
-
-### Backend Port (server.js)
-```javascript
-const PORT = process.env.PORT || 9201;
-const TEAM_ID = "blink_01";
+node backend/simulate_esp.js
 ```
 
 ---
 
-## 📱 Usage
+## ☁️ VPS Deployment
+The system is configured to run on port **9203** on your VPS.
 
-1. **Power on** the ESP8266 with RC522 connected
-2. **Open** the web dashboard at [http://157.173.101.159:9206/](http://157.173.101.159:9206/)
-3. **Scan** an RFID card near the RC522 reader
-4. **View** card details and balance on the dashboard
-5. **Add funds** by entering an amount and clicking "Add Funds"
-
----
-
-## 🎨 Dashboard Features
-
-- **Real-time Connection Status** - See backend connectivity at a glance
-- **Virtual Card Display** - Animated card with UID and balance
-- **Quick Stats** - Card status and last activity timestamp
-- **Top-up Interface** - Easy fund addition with validation
-- **Activity Log** - Complete history of all transactions
-- **Responsive Design** - Works on desktop, tablet, and mobile
+1. **Upload**: Use `scp` to transfer the `backend` and `frontend` folders.
+2. **Install**: Run `npm install` in the backend folder on the VPS.
+3. **Run**: 
+   ```bash
+   PORT=9203 node server.js
+   ```
 
 ---
 
-## 🐛 Troubleshooting
-
-### ESP8266 won't connect to WiFi
-- Verify SSID and password
-- Check WiFi signal strength
-- Ensure 2.4GHz network (ESP8266 doesn't support 5GHz)
-
-### Card not detected
-- Check RC522 wiring connections
-- Verify 3.3V power supply
-- Ensure card is close enough to reader (< 3cm)
-
-### Dashboard shows "Connecting..."
-- Verify backend is running on port 9201
-- Check MQTT broker connectivity
-- Inspect browser console for errors
-
-### Balance not updating
-- Check MQTT topic subscriptions
-- Verify localStorage is enabled in browser
-- Review backend logs for errors
+## 📡 MQTT Topics
+| Topic | Description |
+|-------|-------------|
+| `rfid/blink_01/card/status` | Card UID and balance when detected |
+| `rfid/blink_01/card/topup` | Top-up commands with amount |
+| `rfid/blink_01/card/balance` | Confirmation of balance update |
 
 ---
 
 ## 📄 License
-
-This project is open source and available for educational purposes.
-
----
-
-## 👥 Team
-
-**Team Blink_01** - IoT RFID Card Payment System
-
----
-
-## 🔗 Resources
-
-- [ESP8266 Documentation](https://arduino-esp8266.readthedocs.io/)
-- [RC522 Library](https://github.com/miguelbalboa/rfid)
-- [MQTT Protocol](https://mqtt.org/)
-- [Socket.IO Documentation](https://socket.io/docs/)
+Educational purposes for Year 2 Embedded Systems.
 
 ---
 
 <div align="center">
-  <p>Made with ❤️ by Team Blink_01</p>
-  <p>
-    <a href="http://157.173.101.159:9206/">View Live Demo</a> •
-    <a href="#-installation--setup">Get Started</a> •
-    <a href="#-troubleshooting">Troubleshooting</a>
-  </p>
+  <p>Made with ❤️ for Roger RFID</p>
 </div>
